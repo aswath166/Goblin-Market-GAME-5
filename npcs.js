@@ -1,4 +1,4 @@
-// Merchant Stalls (with animated NPC actions & trade bubbles) and Roaming Goblin Patrons
+// Big Anime Merchant Stalls, Collectible Leaf Bushes near Shops, and Living Street Persons
 
 class MerchantStall {
   constructor(config) {
@@ -6,10 +6,10 @@ class MerchantStall {
     this.name = config.name;
     this.x = config.x;
     this.y = config.y;
-    this.w = config.w || 138;
-    this.h = config.h || 82;
+    this.w = config.w || 172;
+    this.h = config.h || 96;
     this.roofColor = config.roofColor || '#7a3348';
-    this.trimColor = config.trimColor || '#e2b15c';
+    this.trimColor = config.trimColor || '#e8b964';
     this.npcStyle = config.npcStyle || 'alchemist'; // alchemist, mystic, tinker, elder, peddler, fence
     this.giveItem = config.giveItem;
     this.giveCount = config.giveCount || 1;
@@ -17,22 +17,24 @@ class MerchantStall {
     this.getCount = config.getCount || 1;
     this.isGoal = !!config.isGoal;
     this.isTrap = !!config.isTrap;
+    this.pedestalItem = config.pedestalItem || null;
+    this.pedestalOffsetX = config.pedestalOffsetX || 0;
     this.actionTimer = Math.random() * 5;
-    this.tradeFlash = 0; // > 0 when a trade just happened
-    this.interactRadius = config.interactRadius || 105;
+    this.tradeFlash = 0;
+    this.interactRadius = config.interactRadius || 124;
   }
 
   getCollider() {
     return {
-      x: this.x - this.w / 2 + 8,
-      y: this.y - this.h / 2 + 12,
-      w: this.w - 16,
-      h: this.h - 14,
+      x: this.x - this.w / 2 + 10,
+      y: this.y - this.h / 2 + 18,
+      w: this.w - 20,
+      h: this.h - 18,
     };
   }
 
   update(dt, playerNear) {
-    this.actionTimer += dt * (playerNear ? 1.8 : 1.0);
+    this.actionTimer += dt * (playerNear ? 1.85 : 1.0);
     if (this.tradeFlash > 0) {
       this.tradeFlash = Math.max(0, this.tradeFlash - dt * 2.2);
     }
@@ -46,289 +48,467 @@ class MerchantStall {
     // Ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(this.x, this.y + this.h / 2 + 6, this.w * 0.54, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(this.x, this.y + this.h / 2 + 7, this.w * 0.56, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Highlight ring if player is in interaction range
-    if (playerNear) {
-      ctx.save();
-      ctx.strokeStyle = canAfford ? '#6dff9b' : '#ffd269';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath();
-      ctx.ellipse(this.x, this.y + this.h / 2 + 4, this.w * 0.62, 22, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Wooden stall back posts
-    ctx.fillStyle = '#4a2b16';
-    ctx.fillRect(left + 6, top - 34, 8, this.h + 24);
-    ctx.fillRect(left + this.w - 14, top - 34, 8, this.h + 24);
-
-    // Draw the animated Goblin NPC behind the counter!
-    this.drawGoblinNPC(ctx, this.x, this.y - 16, time, playerNear);
-
-    // Front wooden counter
-    const counterGrad = ctx.createLinearGradient(left, this.y, left, this.y + this.h / 2);
-    counterGrad.addColorStop(0, '#8d572c');
-    counterGrad.addColorStop(1, '#543015');
-    ctx.fillStyle = counterGrad;
-    this.roundRect(ctx, left, this.y - 2, this.w, this.h / 2 + 4, 6);
+    // Wooden plank deck floor (matches reference stalls!)
+    ctx.fillStyle = '#855530';
+    this.roundRect(ctx, left - 6, this.y + 8, this.w + 12, this.h / 2 + 6, 5);
     ctx.fill();
     ctx.strokeStyle = '#2d180a';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Tablecloth / runner
-    ctx.fillStyle = this.roofColor;
-    ctx.fillRect(this.x - 26, this.y - 2, 52, this.h / 2 + 2);
-    ctx.strokeStyle = this.trimColor;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(this.x - 26, this.y - 2, 52, this.h / 2 + 2);
+    // Highlight ring if player is in interaction range
+    if (playerNear) {
+      ctx.save();
+      ctx.strokeStyle = canAfford ? '#6dff9b' : '#ffd269';
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y + this.h / 2 + 6, this.w * 0.62, 23, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Props on counter based on NPC style
-    this.drawCounterProps(ctx, time);
+    if (this.isGoal) {
+      this.drawElderShrine(ctx, time, left, top);
+    } else {
+      this.drawStandardStall(ctx, time, left, top, playerNear);
+    }
 
-    // Striped fantasy awning / roof
-    this.drawAwning(ctx, left - 6, top - 44, this.w + 12, 34);
+    // Optional crystal display pedestal next to stall (matches image!)
+    if (this.pedestalItem) {
+      this.drawPedestal(ctx, this.x + this.pedestalOffsetX, this.y + 16, this.pedestalItem, time);
+    }
 
-    // Stall nameplate
-    ctx.fillStyle = '#2b180c';
-    this.roundRect(ctx, this.x - 54, top - 16, 108, 18, 4);
-    ctx.fill();
-    ctx.strokeStyle = '#c88c46';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffe5a3';
-    ctx.font = 'bold 10px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(this.name, this.x, top - 7);
-
-    // Trade Bubble above stall (Input -> Output)
+    // Trade speech bubble above stall (Input -> Output)
     this.drawTradeBubble(ctx, time, canAfford);
 
-    // Floating [E] TRADE prompt when player is nearby
+    // Floating [E] PRESS TO TRADE with green double-arrow (exact match to image!)
     if (playerNear) {
       const bob = Math.sin(time * 6) * 3;
       ctx.save();
-      ctx.fillStyle = canAfford ? 'rgba(20, 75, 42, 0.94)' : 'rgba(65, 32, 18, 0.92)';
-      this.roundRect(ctx, this.x - 52, this.y + this.h / 2 + 12 + bob, 104, 22, 11);
+      const py = this.y + this.h / 2 + 24 + bob;
+
+      // Green double arrow icon above text if affordable
+      if (canAfford) {
+        ctx.fillStyle = '#55eb78';
+        ctx.strokeStyle = '#1b3d22';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(this.x - 18, py - 18);
+        ctx.lineTo(this.x - 7, py - 26);
+        ctx.lineTo(this.x - 7, py - 21);
+        ctx.lineTo(this.x + 7, py - 21);
+        ctx.lineTo(this.x + 7, py - 26);
+        ctx.lineTo(this.x + 18, py - 18);
+        ctx.lineTo(this.x + 7, py - 10);
+        ctx.lineTo(this.x + 7, py - 15);
+        ctx.lineTo(this.x - 7, py - 15);
+        ctx.lineTo(this.x - 7, py - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = canAfford ? 'rgba(20, 72, 42, 0.95)' : 'rgba(65, 32, 18, 0.94)';
+      this.roundRect(ctx, this.x - 62, py - 6, 124, 24, 11);
       ctx.fill();
       ctx.strokeStyle = canAfford ? '#7dffb3' : '#ffb869';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 11px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(canAfford ? '[E] TRADE' : `NEED ${window.ITEMS[this.giveItem].icon}`, this.x, this.y + this.h / 2 + 23 + bob);
+      ctx.fillText(
+        canAfford ? 'PRESS [E] TO TRADE' : `NEED ${window.ITEMS[this.giveItem].name}`,
+        this.x,
+        py + 6
+      );
       ctx.restore();
     }
 
-    // Trade success flash ring
+    // Trade burst flash ring
     if (this.tradeFlash > 0) {
       ctx.strokeStyle = `rgba(120, 255, 180, ${this.tradeFlash})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(this.x, this.y - 10, 45 + (1 - this.tradeFlash) * 35, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y - 10, 50 + (1 - this.tradeFlash) * 40, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     ctx.restore();
   }
 
+  drawElderShrine(ctx, time, left, top) {
+    // Ornate Carved Archway & Teal Pagoda Roof
+    ctx.fillStyle = '#365873';
+    ctx.beginPath();
+    ctx.moveTo(left - 18, top - 16);
+    ctx.lineTo(this.x, top - 78);
+    ctx.lineTo(left + this.w + 18, top - 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#24140e';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Gold decorative arch frame
+    ctx.fillStyle = '#c48c47';
+    this.roundRect(ctx, left + 4, top - 28, this.w - 8, this.h + 10, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner dark shrine alcove + red curtains
+    ctx.fillStyle = '#211829';
+    this.roundRect(ctx, left + 16, top - 10, this.w - 32, this.h - 14, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red velvet curtains left & right
+    ctx.fillStyle = '#992d3b';
+    ctx.beginPath();
+    ctx.moveTo(left + 16, top - 10);
+    ctx.lineTo(left + 46, top - 10);
+    ctx.quadraticCurveTo(left + 26, this.y, left + 16, this.y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(left + this.w - 16, top - 10);
+    ctx.lineTo(left + this.w - 46, top - 10);
+    ctx.quadraticCurveTo(left + this.w - 26, this.y, left + this.w - 16, this.y + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Emerald gem crest on top
+    ctx.fillStyle = '#40e889';
+    ctx.beginPath();
+    ctx.arc(this.x, top - 44, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sign plaque: GOBLIN ELDER: REQUIRED ARTIFACT
+    ctx.fillStyle = '#e8cf9b';
+    this.roundRect(ctx, this.x - 84, top - 34, 168, 28, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#5c361a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#2b160a';
+    ctx.font = 'bold 9.5px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('GOBLIN ELDER:', this.x, top - 24);
+    ctx.fillText('REQUIRED ARTIFACT', this.x, top - 13);
+
+    // Draw Goblin Elder behind counter
+    this.drawGoblinNPC(ctx, this.x - 42, this.y - 6, time, true);
+
+    // Stone counter
+    ctx.fillStyle = '#a89172';
+    this.roundRect(ctx, left + 8, this.y + 4, this.w - 16, this.h / 2 - 4, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#2b1a10';
+    ctx.stroke();
+
+    // Glowing Astral Amulet + Golden Down Arrow + Padlock
+    const hover = Math.sin(time * 3.2) * 3;
+    window.drawItemBadge(ctx, 'amulet', this.x + 8, this.y - 6 + hover, 18, time);
+
+    // Golden down arrow above amulet
+    ctx.fillStyle = '#ffd54f';
+    ctx.strokeStyle = '#3b220c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(this.x + 3, top + 2);
+    ctx.lineTo(this.x + 13, top + 2);
+    ctx.lineTo(this.x + 13, top + 12);
+    ctx.lineTo(this.x + 18, top + 12);
+    ctx.lineTo(this.x + 8, top + 22);
+    ctx.lineTo(this.x - 2, top + 12);
+    ctx.lineTo(this.x + 3, top + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Padlock on front of counter
+    ctx.fillStyle = '#9aa6b8';
+    this.roundRect(ctx, this.x - 8, this.y + 18, 16, 14, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y + 18, 5, Math.PI, 0);
+    ctx.stroke();
+  }
+
+  drawStandardStall(ctx, time, left, top, playerNear) {
+    // Wooden stall pillars
+    ctx.fillStyle = '#523018';
+    ctx.fillRect(left + 8, top - 34, 9, this.h + 24);
+    ctx.fillRect(left + this.w - 17, top - 34, 9, this.h + 24);
+
+    // Animated Goblin Merchant behind counter
+    this.drawGoblinNPC(ctx, this.x, this.y - 16, time, playerNear);
+
+    // Front wooden counter
+    const counterGrad = ctx.createLinearGradient(left, this.y, left, this.y + this.h / 2);
+    counterGrad.addColorStop(0, '#965d30');
+    counterGrad.addColorStop(1, '#593317');
+    ctx.fillStyle = counterGrad;
+    this.roundRect(ctx, left, this.y - 2, this.w, this.h / 2 + 4, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#2d180a';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Colored cloth runner on counter
+    ctx.fillStyle = this.roofColor;
+    ctx.fillRect(this.x - 32, this.y - 2, 64, this.h / 2 + 2);
+    ctx.strokeStyle = this.trimColor;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(this.x - 32, this.y - 2, 64, this.h / 2 + 2);
+
+    // Counter wares (potions, gems, astrolabe, output badge)
+    this.drawCounterWares(ctx, time);
+
+    // Striped anime awning roof
+    this.drawAwning(ctx, left - 8, top - 44, this.w + 16, 36);
+
+    // Warm hanging corner lantern
+    const lx = left + this.w - 10;
+    const ly = top - 2;
+    const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 24);
+    lg.addColorStop(0, 'rgba(255, 215, 110, 0.55)');
+    lg.addColorStop(1, 'rgba(255, 180, 60, 0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe994';
+    ctx.fillRect(lx - 4, ly - 5, 8, 10);
+    ctx.strokeStyle = '#2d180a';
+    ctx.strokeRect(lx - 4, ly - 5, 8, 10);
+
+    // Wooden sign plaque
+    ctx.fillStyle = '#331d0f';
+    this.roundRect(ctx, this.x - 62, top - 16, 124, 19, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#d49a50';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe7ad';
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.name, this.x, top - 6.5);
+  }
+
+  drawCounterWares(ctx, time) {
+    if (this.npcStyle === 'alchemist') {
+      // Glowing potion bottles on left & right of counter
+      window.drawItemIcon(ctx, 'potion', this.x - 46, this.y + 8, 11, time);
+      window.drawItemIcon(ctx, 'herbs', this.x - 28, this.y + 14, 10, time);
+      window.drawItemBadge(ctx, this.getItem, this.x + 48, this.y + 10, 11, time);
+    } else if (this.npcStyle === 'mystic') {
+      window.drawItemIcon(ctx, 'rune', this.x - 42, this.y + 10, 10, time);
+      window.drawItemBadge(ctx, this.getItem, this.x + 46, this.y + 10, 11, time);
+    } else {
+      window.drawItemBadge(ctx, this.getItem, this.x + 46, this.y + 10, 11, time);
+    }
+  }
+
+  drawPedestal(ctx, px, py, itemId, time) {
+    ctx.save();
+    ctx.fillStyle = '#8f775d';
+    ctx.fillRect(px - 12, py - 10, 24, 28);
+    ctx.strokeStyle = '#2b1b12';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(px - 12, py - 10, 24, 28);
+    const hover = Math.sin(time * 3 + px) * 3;
+    window.drawItemBadge(ctx, itemId, px, py - 20 + hover, 13, time);
+    ctx.restore();
+  }
+
   drawGoblinNPC(ctx, gx, gy, time, playerNear) {
-    const bob = Math.sin(this.actionTimer * 3.2) * 2.2;
+    const bob = Math.sin(this.actionTimer * 3.1) * 2.2;
     const armWave = Math.sin(this.actionTimer * 4.5) * 6;
     ctx.save();
     ctx.translate(gx, gy + bob);
 
-    // Robe / torso
-    ctx.fillStyle = this.isGoal ? '#732945' : '#4a3d52';
+    // Coat / Robe
+    ctx.fillStyle = this.isGoal ? '#7d2846' : '#523f5e';
     ctx.beginPath();
-    ctx.moveTo(-16, 18);
-    ctx.lineTo(-12, -4);
-    ctx.lineTo(12, -4);
-    ctx.lineTo(16, 18);
+    ctx.moveTo(-18, 18);
+    ctx.lineTo(-13, -5);
+    ctx.lineTo(13, -5);
+    ctx.lineTo(18, 18);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#1f1624';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#21130e';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // Pointy goblin ears
-    ctx.fillStyle = '#73a857';
+    ctx.fillStyle = '#79b359';
     ctx.beginPath();
-    ctx.moveTo(-11, -12);
-    ctx.lineTo(-24, -18);
+    ctx.moveTo(-11, -13);
+    ctx.lineTo(-26, -19);
     ctx.lineTo(-11, -6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(11, -12);
-    ctx.lineTo(24, -18);
+    ctx.moveTo(11, -13);
+    ctx.lineTo(26, -19);
     ctx.lineTo(11, -6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Goblin head
-    ctx.fillStyle = '#7eb85e';
+    // Head
+    ctx.fillStyle = '#84bf62';
     ctx.beginPath();
-    ctx.arc(0, -12, 12, 0, Math.PI * 2);
+    ctx.arc(0, -13, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Eyes (blink occasionally)
+    // Anime eyes + sparkle
     const blink = Math.sin(this.actionTimer * 1.1) > 0.96;
-    ctx.fillStyle = blink ? '#3d5e2b' : '#ffe47a';
+    ctx.fillStyle = blink ? '#3d5e2b' : '#ffe885';
     ctx.beginPath();
-    ctx.arc(-4.5, -13, blink ? 1.5 : 2.5, 0, Math.PI * 2);
-    ctx.arc(4.5, -13, blink ? 1.5 : 2.5, 0, Math.PI * 2);
+    ctx.arc(-4.8, -14, blink ? 1.5 : 2.8, 0, Math.PI * 2);
+    ctx.arc(4.8, -14, blink ? 1.5 : 2.8, 0, Math.PI * 2);
     ctx.fill();
+    if (!blink) {
+      ctx.fillStyle = '#1f1612';
+      ctx.beginPath();
+      ctx.arc(-4.5, -14, 1.3, 0, Math.PI * 2);
+      ctx.arc(5.1, -14, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Style-specific hats & animated actions!
+    // Style-specific hats & animated actions
     if (this.npcStyle === 'alchemist') {
-      // Spectacles + magnifying glass action
       ctx.strokeStyle = '#ffd76b';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(-4.5, -13, 4, 0, Math.PI * 2);
-      ctx.arc(4.5, -13, 4, 0, Math.PI * 2);
+      ctx.arc(-4.8, -14, 4.4, 0, Math.PI * 2);
+      ctx.arc(4.8, -14, 4.4, 0, Math.PI * 2);
       ctx.stroke();
-      // Magnifying glass moving
-      ctx.strokeStyle = '#d9b566';
-      ctx.lineWidth = 2;
+      // Magnifying glass inspecting potions
+      ctx.strokeStyle = '#e0b865';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(14, -2 + armWave * 0.5, 5, 0, Math.PI * 2);
+      ctx.arc(16, -2 + armWave * 0.5, 5.5, 0, Math.PI * 2);
       ctx.stroke();
     } else if (this.npcStyle === 'mystic') {
-      // Turban + jewel
-      ctx.fillStyle = '#f2e8cf';
+      ctx.fillStyle = '#f5ebd6';
       ctx.beginPath();
-      ctx.ellipse(0, -21, 14, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -23, 16, 9, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ff597b';
+      ctx.stroke();
+      ctx.fillStyle = '#38d97c';
       ctx.beginPath();
-      ctx.arc(0, -21, 3, 0, Math.PI * 2);
+      ctx.arc(0, -23, 3.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (this.npcStyle === 'elder') {
-      // Elder crown & beard
-      ctx.fillStyle = '#e8e2d5';
+      ctx.fillStyle = '#ece6da';
       ctx.beginPath();
-      ctx.moveTo(-7, -3);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(7, -3);
+      ctx.moveTo(-8, -3);
+      ctx.lineTo(0, 9);
+      ctx.lineTo(8, -3);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#ffd452';
-      ctx.fillRect(-10, -25, 20, 5);
+      ctx.fillRect(-11, -27, 22, 6);
     } else if (this.npcStyle === 'tinker') {
-      // Brass goggles on forehead
-      ctx.fillStyle = '#d49a45';
-      ctx.fillRect(-10, -23, 20, 5);
+      ctx.fillStyle = '#d99e45';
+      ctx.fillRect(-11, -25, 22, 5);
       ctx.fillStyle = '#6cf0ff';
       ctx.beginPath();
-      ctx.arc(-5, -20.5, 3, 0, Math.PI * 2);
-      ctx.arc(5, -20.5, 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.npcStyle === 'fence') {
-      // Hooded cloak
-      ctx.fillStyle = '#332447';
-      ctx.beginPath();
-      ctx.arc(0, -14, 14, Math.PI, 0);
+      ctx.arc(-5, -22.5, 3.2, 0, Math.PI * 2);
+      ctx.arc(5, -22.5, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Animated waving/working hands
-    ctx.fillStyle = '#7eb85e';
+    // Hands
+    ctx.fillStyle = '#84bf62';
     ctx.beginPath();
-    ctx.arc(-15, 6 + (playerNear ? armWave * 0.8 : 0), 4, 0, Math.PI * 2);
-    ctx.arc(15, 6 - armWave * 0.6, 4, 0, Math.PI * 2);
+    ctx.arc(-17, 6 + (playerNear ? armWave * 0.8 : 0), 4.2, 0, Math.PI * 2);
+    ctx.arc(17, 6 - armWave * 0.6, 4.2, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.restore();
-  }
-
-  drawCounterProps(ctx, time) {
-    if (this.isGoal) {
-      // Floating Astral Amulet shrine display
-      const hover = Math.sin(time * 3) * 4;
-      window.drawItemBadge(ctx, 'amulet', this.x, this.y - 4 + hover, 15, time);
-    } else {
-      // Small preview of what this merchant gives
-      window.drawItemBadge(ctx, this.getItem, this.x + 36, this.y + 8, 10, time);
-    }
   }
 
   drawAwning(ctx, x, y, w, h) {
     const stripes = 6;
     const sw = w / stripes;
     for (let i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 === 0 ? this.roofColor : '#f2dfc2';
+      ctx.fillStyle = i % 2 === 0 ? this.roofColor : '#f4e2c6';
       ctx.beginPath();
       ctx.moveTo(x + i * sw, y);
       ctx.lineTo(x + (i + 1) * sw, y);
       ctx.lineTo(x + (i + 1) * sw, y + h);
-      ctx.quadraticCurveTo(x + (i + 0.5) * sw, y + h + 6, x + i * sw, y + h);
+      ctx.quadraticCurveTo(x + (i + 0.5) * sw, y + h + 7, x + i * sw, y + h);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#2d180a';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
   }
 
   drawTradeBubble(ctx, time, canAfford) {
     const bx = this.x;
-    const by = this.y - 84 + Math.sin(time * 2.5 + this.x) * 2.5;
-    const bw = 96;
-    const bh = 36;
+    const by = this.y - (this.isGoal ? 105 : 90) + Math.sin(time * 2.5 + this.x) * 2.5;
+    const bw = 110;
+    const bh = 40;
 
     ctx.save();
-    // Speech bubble body
-    ctx.fillStyle = canAfford ? '#fff8e6' : '#f0e4cc';
-    this.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 10);
+    ctx.fillStyle = canAfford ? '#fff9eb' : '#f2e6cf';
+    this.roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
     ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = this.isGoal ? '#ffd34d' : this.isTrap ? '#d96b6b' : '#5e391c';
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = this.isGoal ? '#ffd34d' : this.isTrap ? '#d95757' : '#5e391c';
     ctx.stroke();
 
     // Pointer triangle
-    ctx.fillStyle = canAfford ? '#fff8e6' : '#f0e4cc';
+    ctx.fillStyle = canAfford ? '#fff9eb' : '#f2e6cf';
     ctx.beginPath();
-    ctx.moveTo(bx - 6, by + bh / 2 - 1);
-    ctx.lineTo(bx + 6, by + bh / 2 - 1);
-    ctx.lineTo(bx, by + bh / 2 + 8);
+    ctx.moveTo(bx - 7, by + bh / 2 - 1);
+    ctx.lineTo(bx + 7, by + bh / 2 - 1);
+    ctx.lineTo(bx, by + bh / 2 + 9);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Give Item -> Get Item
-    window.drawItemBadge(ctx, this.giveItem, bx - 25, by, 12, time);
+    window.drawItemBadge(ctx, this.giveItem, bx - 29, by, 13, time);
     if (this.giveCount > 1) {
       ctx.fillStyle = '#2b1608';
-      ctx.font = 'bold 10px sans-serif';
-      ctx.fillText(`${this.giveCount}x`, bx - 40, by + 10);
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText(`${this.giveCount}x`, bx - 46, by + 11);
     }
 
-    ctx.fillStyle = this.isTrap ? '#b32d2d' : '#2f8c4a';
-    ctx.font = 'bold 15px sans-serif';
+    ctx.fillStyle = this.isTrap ? '#c92e2e' : '#32a852';
+    ctx.font = 'bold 17px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('➔', bx, by + 1);
 
-    window.drawItemBadge(ctx, this.getItem, bx + 25, by, 12, time);
+    window.drawItemBadge(ctx, this.getItem, bx + 29, by, 13, time);
     if (this.getCount > 1) {
       ctx.fillStyle = '#2b1608';
-      ctx.font = 'bold 10px sans-serif';
-      ctx.fillText(`${this.getCount}x`, bx + 40, by + 10);
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText(`${this.getCount}x`, bx + 46, by + 11);
     }
     ctx.restore();
   }
@@ -348,18 +528,90 @@ class MerchantStall {
   }
 }
 
-class RoamingGoblin {
+// Collectible Moonleaf Herb patches growing near the Vegetable & Fruit Street Shops
+class CollectibleLeaf {
+  constructor(x, y, respawnTime = 16) {
+    this.x = x;
+    this.y = y;
+    this.respawnTime = respawnTime;
+    this.cooldown = 0;
+  }
+
+  update(dt) {
+    if (this.cooldown > 0) {
+      this.cooldown = Math.max(0, this.cooldown - dt);
+    }
+  }
+
+  isAvailable() {
+    return this.cooldown <= 0;
+  }
+
+  collect() {
+    this.cooldown = this.respawnTime;
+  }
+
+  draw(ctx, time, playerNear) {
+    ctx.save();
+    // Wooden planter / mossy patch
+    ctx.fillStyle = '#476e37';
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.y + 4, 18, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#213619';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    if (this.isAvailable()) {
+      const hover = Math.sin(time * 4 + this.x) * 3;
+      // Glowing aura
+      const grad = ctx.createRadialGradient(this.x, this.y - 6 + hover, 2, this.x, this.y - 6 + hover, 24);
+      grad.addColorStop(0, 'rgba(92, 255, 136, 0.55)');
+      grad.addColorStop(1, 'rgba(92, 255, 136, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y - 6 + hover, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      window.drawItemIcon(ctx, 'herbs', this.x, this.y - 6 + hover, 15, time);
+
+      if (playerNear) {
+        ctx.fillStyle = 'rgba(20, 72, 42, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(this.x - 46, this.y - 40 + hover, 92, 20, 9);
+        ctx.fill();
+        ctx.strokeStyle = '#7dffb3';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('[E] PICK LEAF', this.x, this.y - 30 + hover);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(220, 240, 210, 0.65)';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Growing...', this.x, this.y - 6);
+    }
+    ctx.restore();
+  }
+}
+
+// Living Anime Persons & Goblins strolling the streets
+class LivingPerson {
   constructor(config) {
     this.x = config.x;
     this.y = config.y;
     this.waypoints = config.waypoints;
     this.wpIndex = 0;
-    this.speed = config.speed || 48;
-    this.color = config.color || '#6ca653';
-    this.hatColor = config.hatColor || '#4d3a6e';
-    this.tip = config.tip || 'Watch out for crooked trades!';
-    this.giftItem = config.giftItem || null;
-    this.giftGiven = false;
+    this.speed = config.speed || 50;
+    this.species = config.species || 'goblin'; // 'goblin' or 'human'
+    this.skinColor = config.skinColor || (this.species === 'goblin' ? '#79b55c' : '#f7cbb2');
+    this.outfitColor = config.outfitColor || '#4d3a6e';
+    this.hairColor = config.hairColor || '#6e4326';
+    this.tip = config.tip || 'Fresh leaves grow near the vegetable & fruit shops!';
     this.pauseTimer = 0;
     this.walkPhase = Math.random() * 10;
     this.facing = 1;
@@ -380,7 +632,7 @@ class RoamingGoblin {
 
     if (dist < 6) {
       this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
-      this.pauseTimer = 1.2 + Math.random() * 1.5;
+      this.pauseTimer = 1.4 + Math.random() * 1.8;
     } else {
       this.x += (dx / dist) * this.speed * dt;
       this.y += (dy / dist) * this.speed * dt;
@@ -395,81 +647,84 @@ class RoamingGoblin {
     ctx.translate(this.x, this.y - hop);
 
     // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.beginPath();
-    ctx.ellipse(0, 14 + hop, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 15 + hop, 12, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cloak
-    ctx.fillStyle = this.hatColor;
+    // Outfit / Cloak
+    ctx.fillStyle = this.outfitColor;
     ctx.beginPath();
-    ctx.moveTo(-10, 14);
-    ctx.lineTo(-7, -2);
-    ctx.lineTo(7, -2);
-    ctx.lineTo(10, 14);
+    ctx.moveTo(-10, 15);
+    ctx.lineTo(-8, -3);
+    ctx.lineTo(8, -3);
+    ctx.lineTo(10, 15);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#1b1424';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#1f1410';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Ears
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.moveTo(-8, -10);
-    ctx.lineTo(-17, -14);
-    ctx.lineTo(-8, -5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(8, -10);
-    ctx.lineTo(17, -14);
-    ctx.lineTo(8, -5);
-    ctx.closePath();
-    ctx.fill();
+    if (this.species === 'goblin') {
+      ctx.fillStyle = this.skinColor;
+      ctx.beginPath();
+      ctx.moveTo(-8, -11);
+      ctx.lineTo(-18, -15);
+      ctx.lineTo(-8, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(8, -11);
+      ctx.lineTo(18, -15);
+      ctx.lineTo(8, -6);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     // Head
+    ctx.fillStyle = this.skinColor;
     ctx.beginPath();
-    ctx.arc(0, -10, 9, 0, Math.PI * 2);
+    ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Eyes
-    ctx.fillStyle = '#ffe585';
+    if (this.species === 'human') {
+      ctx.fillStyle = this.hairColor;
+      ctx.beginPath();
+      ctx.arc(0, -14, 10, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+    }
+
+    // Anime eyes
+    ctx.fillStyle = '#1f1512';
     ctx.beginPath();
-    ctx.arc(this.facing * 2 - 3, -11, 1.8, 0, Math.PI * 2);
-    ctx.arc(this.facing * 2 + 3, -11, 1.8, 0, Math.PI * 2);
+    ctx.arc(this.facing * 2 - 3, -11, 1.9, 0, Math.PI * 2);
+    ctx.arc(this.facing * 2 + 3, -11, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(this.facing * 2 - 3.5, -11.7, 0.7, 0, Math.PI * 2);
+    ctx.arc(this.facing * 2 + 2.5, -11.7, 0.7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Gift / Talk indicator
     if (playerNear || this.chatTimer > 0) {
-      ctx.fillStyle = 'rgba(28, 17, 10, 0.9)';
+      ctx.fillStyle = 'rgba(28, 17, 10, 0.92)';
       ctx.beginPath();
-      ctx.roundRect(-42, -44, 84, 20, 8);
+      ctx.roundRect(-38, -42, 76, 19, 8);
       ctx.fill();
       ctx.strokeStyle = '#e5af5c';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
-
       ctx.fillStyle = '#ffe8b5';
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(
-        !this.giftGiven && this.giftItem ? '[E] GIFT!' : '[E] CHAT',
-        0,
-        -34
-      );
-    } else if (!this.giftGiven && this.giftItem) {
-      const bob = Math.sin(time * 4) * 2;
-      ctx.font = '13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🌿', 0, -26 + bob);
+      ctx.fillText('[E] CHAT', 0, -32.5);
     }
-
     ctx.restore();
   }
 }
 
 window.MerchantStall = MerchantStall;
-window.RoamingGoblin = RoamingGoblin;
+window.CollectibleLeaf = CollectibleLeaf;
+window.LivingPerson = LivingPerson;
