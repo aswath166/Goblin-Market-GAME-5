@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goblin Market — Fantasy Trading Game</title>
+  <title>Goblin Market — Anime Fantasy Trading</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
-    <!-- Top-Left Wooden Plaque HUD (matching reference layout) -->
+    <!-- Top-Left Wooden Plaque HUD (exact layout from reference) -->
     <div id="hud-left" class="wood-panel">
       <div class="hud-header">
         <span id="level-title">LEVEL 1: GOBLIN MARKET - TRADING TRAINING</span>
@@ -24,12 +24,12 @@
         <div id="inventory-slots" class="inventory-slots"></div>
       </div>
       <div class="hud-chain-row">
-        <span class="label-gold">HINT:</span>
-        <span id="trade-hint-text">Herbs → Potion → Rune → Key → ASTRAL AMULET</span>
+        <span class="label-gold">Trade Chain:</span>
+        <span id="trade-hint-text">Herbs → Rune → Ember → Key → ASTRAL AMULET</span>
       </div>
     </div>
 
-    <!-- Top-Right Score / Timer / Controls HUD -->
+    <!-- Top-Right Score / Timer / Restart HUD -->
     <div id="hud-right">
       <div class="wood-panel stat-box">
         <span class="label-gold">SCORE:</span>
@@ -45,31 +45,31 @@
       </div>
     </div>
 
-    <!-- Bottom-Center Action / Toast Feedback -->
+    <!-- Bottom-Center Toast Feedback -->
     <div id="toast-banner" class="hidden"></div>
 
-    <!-- Interactive Trade / NPC Inspection Tooltip (optional quick click support) -->
     <div id="controls-hint" class="wood-chip">
       <span>Move: <b>WASD / Arrows</b></span>
       <span>•</span>
-      <span>Trade / Interact: <b>E</b> or <b>Space</b> (or Click Stall)</span>
+      <span>Collect Leaves &amp; Trade: <b>E</b> or <b>Space</b> (or Click Stall)</span>
     </div>
 
     <!-- Overlay Modal for Title / Level Transition / Win / Lose -->
     <div id="overlay-modal" class="modal-backdrop">
       <div class="wood-panel modal-card">
-        <div class="modal-emblem" id="modal-emblem">✨</div>
+        <div class="modal-emblem" id="modal-emblem">🔮</div>
         <h1 id="modal-title">GOBLIN MARKET</h1>
-        <p id="modal-subtitle">Fantasy Trading Adventure • Hard Mode</p>
+        <p id="modal-subtitle">Anime Fantasy Trading • Hard Difficulty</p>
         <div id="modal-body" class="modal-body">
           <p>
-            Step into the enchanted Goblin Market! Strategically trade magical herbs, potions,
-            runes, and relics across lively merchant stalls to unlock the <b>Astral Amulet</b>
-            from the Goblin Elder.
+            Explore the bustling Goblin Market streets! Collect fresh <b>Moonleaf Herbs</b> near
+            the vegetable &amp; fruit street shops, then trade strategically at the big merchant
+            stalls to unlock the <b>Astral Amulet</b> from the Goblin Elder.
           </p>
           <ul class="modal-rules">
-            <li><b>Level 1 (Training Plaza):</b> Master the trading chain and watch out for crooked goblin deals!</li>
-            <li><b>Level 2 (Shifting Labyrinth):</b> Arcane walls shift every few seconds while a strict countdown ticks down!</li>
+            <li><b>Street Shops vs. Trading Stalls:</b> Vegetable &amp; fruit shops are for browsing and gathering nearby leaves—only artifact merchant stalls can trade!</li>
+            <li><b>Level 1:</b> Master the market trading chain &amp; avoid crooked skull trades.</li>
+            <li><b>Level 2:</b> Shifting arcane street walls &amp; a strict countdown test your mastery!</li>
           </ul>
         </div>
         <div id="modal-stats" class="modal-stats hidden"></div>
