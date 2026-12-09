@@ -1,4 +1,5 @@
-// Main Goblin Market Game Engine: Player, Collisions, Levels 1 & 2, HUD, and Loop
+// Main Goblin Market Game Engine: Anime Adventurer, Leaf Collection near Street Shops,
+// Big Trading Stalls, Living Persons, Collisions, and Levels 1 & 2.
 
 class GoblinMarketGame {
   constructor() {
@@ -26,7 +27,6 @@ class GoblinMarketGame {
     this.elPrimaryBtn = document.getElementById('modal-primary-btn');
     this.elSecondaryBtn = document.getElementById('modal-secondary-btn');
 
-    // Game state
     this.state = 'menu'; // 'menu', 'playing', 'level_clear', 'won', 'lost'
     this.level = 1;
     this.score = 0;
@@ -40,23 +40,22 @@ class GoblinMarketGame {
     this.shiftInterval = 9.0;
     this.shiftWarned = false;
 
-    // Entities
     this.player = {
-      x: 640,
-      y: 595,
+      x: 735,
+      y: 550,
       r: 16,
-      speed: 225,
+      speed: 230,
       facing: 1,
       walkPhase: 0,
       moving: false,
     };
     this.inventory = {};
     this.stalls = [];
-    this.roamingGoblins = [];
+    this.leaves = [];
+    this.livingPersons = [];
     this.particles = [];
     this.floatingTexts = [];
 
-    // Input tracking
     this.keys = {};
     this.bindEvents();
     this.renderInventoryHUD();
@@ -79,7 +78,7 @@ class GoblinMarketGame {
       this.keys[e.key.toLowerCase()] = false;
     });
 
-    // Click on canvas to interact with nearby stall
+    // Click on nearby stall, leaf patch, or street shop
     this.canvas.addEventListener('click', (e) => {
       if (this.state !== 'playing') return;
       const rect = this.canvas.getBoundingClientRect();
@@ -88,8 +87,15 @@ class GoblinMarketGame {
       const mx = (e.clientX - rect.left) * scaleX;
       const my = (e.clientY - rect.top) * scaleY;
 
+      for (const leaf of this.leaves) {
+        if (leaf.isAvailable() && Math.hypot(mx - leaf.x, my - leaf.y) < 38 && Math.hypot(this.player.x - leaf.x, this.player.y - leaf.y) <= 75) {
+          this.collectLeaf(leaf);
+          return;
+        }
+      }
+
       for (const s of this.stalls) {
-        if (Math.hypot(mx - s.x, my - s.y) < 85 && Math.hypot(this.player.x - s.x, this.player.y - s.y) <= s.interactRadius + 20) {
+        if (Math.hypot(mx - s.x, my - s.y) < 95 && Math.hypot(this.player.x - s.x, this.player.y - s.y) <= s.interactRadius + 20) {
           this.executeStallTrade(s);
           return;
         }
@@ -134,24 +140,33 @@ class GoblinMarketGame {
     this.particles = [];
     this.floatingTexts = [];
 
-    // Reset player position in front plaza
-    this.player.x = 640;
-    this.player.y = 585;
+    this.player.x = 735;
+    this.player.y = 540;
     this.player.moving = false;
 
     if (levelNum === 1) {
       this.timeLeft = 180;
-      this.inventory = { herbs: 3, mushroom: 1 };
+      this.inventory = { herbs: 1, mushroom: 1 };
       this.elLevelTitle.textContent = 'LEVEL 1: GOBLIN MARKET - TRADING TRAINING';
-      this.elObjective.textContent = 'Trade magical items to obtain the ASTRAL AMULET!';
-      this.elHint.textContent = 'Herbs → Rune → Ember → Key → ASTRAL AMULET (Avoid Skull trap!)';
+      this.elObjective.textContent = 'Collect leaves near shops & trade for the ASTRAL AMULET!';
+      this.elHint.textContent = 'Herbs (2x) → Rune → Ember → Key → ASTRAL AMULET';
+
+      // Collectible Moonleaf Herb bushes planted near the Vegetable & Fruit Street Shops
+      this.leaves = [
+        new window.CollectibleLeaf(178, 286, 15),
+        new window.CollectibleLeaf(64, 326, 15),
+        new window.CollectibleLeaf(1102, 286, 15),
+        new window.CollectibleLeaf(1212, 326, 15),
+      ];
 
       this.stalls = [
         new window.MerchantStall({
           id: 'alchemy',
           name: 'Alchemy & Relics',
-          x: 205,
-          y: 355,
+          x: 195,
+          y: 425,
+          w: 184,
+          h: 102,
           roofColor: '#5e3c78',
           npcStyle: 'alchemist',
           giveItem: 'herbs',
@@ -162,22 +177,26 @@ class GoblinMarketGame {
         new window.MerchantStall({
           id: 'mystic',
           name: 'Turban Mystic',
-          x: 455,
-          y: 280,
-          roofColor: '#b34b32',
+          x: 440,
+          y: 288,
+          w: 170,
+          h: 96,
+          roofColor: '#b54a32',
           npcStyle: 'mystic',
           giveItem: 'rune',
           giveCount: 1,
           getItem: 'ember',
           getCount: 1,
+          pedestalItem: 'rune',
+          pedestalOffsetX: 102,
         }),
         new window.MerchantStall({
           id: 'elder',
           name: 'Goblin Elder Shrine',
-          x: 705,
-          y: 205,
-          w: 162,
-          h: 92,
+          x: 680,
+          y: 185,
+          w: 210,
+          h: 106,
           roofColor: '#2c5973',
           npcStyle: 'elder',
           giveItem: 'key',
@@ -185,25 +204,31 @@ class GoblinMarketGame {
           getItem: 'amulet',
           getCount: 1,
           isGoal: true,
-          interactRadius: 118,
+          interactRadius: 136,
         }),
         new window.MerchantStall({
           id: 'tinker',
           name: 'Tinker & Keys',
-          x: 1030,
-          y: 355,
+          x: 1035,
+          y: 410,
+          w: 184,
+          h: 102,
           roofColor: '#2d6e58',
           npcStyle: 'tinker',
           giveItem: 'ember',
           giveCount: 1,
           getItem: 'key',
           getCount: 1,
+          pedestalItem: 'amulet',
+          pedestalOffsetX: -112,
         }),
         new window.MerchantStall({
           id: 'peddler',
           name: 'Shady Peddler',
-          x: 235,
-          y: 530,
+          x: 245,
+          y: 605,
+          w: 162,
+          h: 86,
           roofColor: '#752932',
           npcStyle: 'fence',
           giveItem: 'mushroom',
@@ -214,10 +239,12 @@ class GoblinMarketGame {
         }),
         new window.MerchantStall({
           id: 'curio',
-          name: 'Curio Recycler',
-          x: 985,
-          y: 530,
-          roofColor: '#78562b',
+          name: 'Curio Cart',
+          x: 595,
+          y: 605,
+          w: 166,
+          h: 86,
+          roofColor: '#8c3932',
           npcStyle: 'peddler',
           giveItem: 'skull',
           giveCount: 1,
@@ -226,43 +253,63 @@ class GoblinMarketGame {
         }),
       ];
 
-      this.roamingGoblins = [
-        new window.RoamingGoblin({
-          x: 470,
-          y: 440,
-          waypoints: [{ x: 470, y: 440 }, { x: 790, y: 440 }, { x: 760, y: 310 }, { x: 500, y: 310 }],
-          hatColor: '#2f6b4e',
-          giftItem: 'herbs',
-          tip: 'Spare Moonleaf Herbs! Watch out—Bone Totems are a trick!',
+      // Living anime villagers & goblins strolling the streets and browsing fruit/veggie shops
+      this.livingPersons = [
+        new window.LivingPerson({
+          x: 130,
+          y: 320,
+          species: 'human',
+          outfitColor: '#3a668a',
+          hairColor: '#c47b3b',
+          waypoints: [{ x: 130, y: 320 }, { x: 420, y: 420 }, { x: 640, y: 420 }, { x: 260, y: 340 }],
+          tip: 'Pick fresh Moonleaf Herbs growing right beside the Veggie & Fruit street shops!',
         }),
-        new window.RoamingGoblin({
-          x: 840,
-          y: 495,
-          waypoints: [{ x: 840, y: 495 }, { x: 410, y: 495 }, { x: 410, y: 390 }],
-          hatColor: '#693b6e',
-          tip: 'The Turban Mystic loves Arcane Runes!',
+        new window.LivingPerson({
+          x: 1120,
+          y: 315,
+          species: 'goblin',
+          outfitColor: '#2f6b4e',
+          waypoints: [{ x: 1120, y: 315 }, { x: 880, y: 440 }, { x: 650, y: 440 }, { x: 960, y: 315 }],
+          tip: 'Vegetable & Fruit shops are browse-only—trade your leaves at Alchemy & Relics!',
+        }),
+        new window.LivingPerson({
+          x: 530,
+          y: 475,
+          species: 'human',
+          outfitColor: '#7a455e',
+          hairColor: '#452b22',
+          waypoints: [{ x: 530, y: 475 }, { x: 820, y: 475 }, { x: 820, y: 320 }, { x: 560, y: 320 }],
+          tip: 'Avoid trading Mushrooms for Bone Totems at the Shady Peddler!',
         }),
       ];
 
-      this.showToast('Welcome to Level 1! Walk up to stalls and press [E] to trade.');
+      this.showToast('Pick Moonleaf Herbs near the street shops, then trade at the big stalls!');
     } else {
       // LEVEL 2: Shifting Stage Geometry + Countdown Constraint
-      this.timeLeft = 100;
+      this.timeLeft = 105;
       this.shiftIndex = 0;
       this.shiftTimer = this.shiftInterval;
       this.shiftWarned = false;
-      this.inventory = { herbs: 3, mushroom: 1, gear: 1 };
+      this.inventory = { herbs: 1, mushroom: 1, gear: 1 };
 
-      this.elLevelTitle.textContent = 'LEVEL 2: SHIFTING LABYRINTH (HARD)';
-      this.elObjective.textContent = 'Master the shifting market before time runs out!';
-      this.elHint.textContent = 'Herbs → Potion → Void Shard → Ember → Rune → Key → AMULET';
+      this.elLevelTitle.textContent = 'LEVEL 2: SHIFTING STREET LABYRINTH (HARD)';
+      this.elObjective.textContent = 'Collect leaves, weave through shifting walls & claim the AMULET!';
+      this.elHint.textContent = 'Herbs (2x) → Potion → Void → Ember → Rune → Key → AMULET';
+
+      this.leaves = [
+        new window.CollectibleLeaf(178, 286, 18),
+        new window.CollectibleLeaf(1102, 286, 18),
+        new window.CollectibleLeaf(640, 460, 20),
+      ];
 
       this.stalls = [
         new window.MerchantStall({
           id: 'alchemy',
           name: 'Alchemy & Relics',
-          x: 175,
-          y: 340,
+          x: 185,
+          y: 415,
+          w: 178,
+          h: 98,
           roofColor: '#5e3c78',
           npcStyle: 'alchemist',
           giveItem: 'herbs',
@@ -273,8 +320,10 @@ class GoblinMarketGame {
         new window.MerchantStall({
           id: 'curio',
           name: 'Void Curios',
-          x: 1095,
-          y: 340,
+          x: 1085,
+          y: 410,
+          w: 178,
+          h: 98,
           roofColor: '#4c3273',
           npcStyle: 'peddler',
           giveItem: 'potion',
@@ -285,20 +334,26 @@ class GoblinMarketGame {
         new window.MerchantStall({
           id: 'mystic',
           name: 'Turban Mystic',
-          x: 345,
-          y: 215,
-          roofColor: '#b34b32',
+          x: 425,
+          y: 265,
+          w: 164,
+          h: 90,
+          roofColor: '#b54a32',
           npcStyle: 'mystic',
           giveItem: 'voidshard',
           giveCount: 1,
           getItem: 'ember',
           getCount: 1,
+          pedestalItem: 'ember',
+          pedestalOffsetX: 98,
         }),
         new window.MerchantStall({
           id: 'fence',
           name: 'Shadow Fence',
           x: 935,
-          y: 215,
+          y: 255,
+          w: 164,
+          h: 90,
           roofColor: '#36274d',
           npcStyle: 'fence',
           giveItem: 'ember',
@@ -309,22 +364,26 @@ class GoblinMarketGame {
         new window.MerchantStall({
           id: 'tinker',
           name: 'Tinker & Keys',
-          x: 1045,
-          y: 545,
+          x: 990,
+          y: 595,
+          w: 174,
+          h: 92,
           roofColor: '#2d6e58',
           npcStyle: 'tinker',
           giveItem: 'rune',
           giveCount: 1,
           getItem: 'key',
           getCount: 1,
+          pedestalItem: 'amulet',
+          pedestalOffsetX: -108,
         }),
         new window.MerchantStall({
           id: 'elder',
           name: 'Goblin Elder Shrine',
-          x: 640,
+          x: 680,
           y: 185,
-          w: 162,
-          h: 92,
+          w: 210,
+          h: 106,
           roofColor: '#2c5973',
           npcStyle: 'elder',
           giveItem: 'key',
@@ -332,13 +391,15 @@ class GoblinMarketGame {
           getItem: 'amulet',
           getCount: 1,
           isGoal: true,
-          interactRadius: 118,
+          interactRadius: 136,
         }),
         new window.MerchantStall({
           id: 'shady',
           name: 'Crooked Tinker',
-          x: 215,
-          y: 545,
+          x: 240,
+          y: 605,
+          w: 158,
+          h: 86,
           roofColor: '#752932',
           npcStyle: 'tinker',
           giveItem: 'gear',
@@ -347,27 +408,43 @@ class GoblinMarketGame {
           getCount: 1,
           isTrap: true,
         }),
-      ];
-
-      this.roamingGoblins = [
-        new window.RoamingGoblin({
-          x: 640,
-          y: 425,
-          waypoints: [{ x: 390, y: 425 }, { x: 890, y: 425 }],
-          hatColor: '#2f6b4e',
-          giftItem: 'herbs',
-          tip: 'Arcane walls shift every 9 seconds! Plan your path!',
-        }),
-        new window.RoamingGoblin({
-          x: 420,
-          y: 560,
-          waypoints: [{ x: 420, y: 560 }, { x: 850, y: 560 }],
-          hatColor: '#734229',
-          tip: 'Void Curios on the East side trades Elixirs for Void Shards!',
+        new window.MerchantStall({
+          id: 'salvage',
+          name: 'Botanist Cart',
+          x: 595,
+          y: 605,
+          w: 158,
+          h: 86,
+          roofColor: '#3e7346',
+          npcStyle: 'peddler',
+          giveItem: 'mushroom',
+          giveCount: 1,
+          getItem: 'herbs',
+          getCount: 1,
         }),
       ];
 
-      this.showToast('Level 2: Shifting walls & 100s countdown! Go!');
+      this.livingPersons = [
+        new window.LivingPerson({
+          x: 410,
+          y: 435,
+          species: 'goblin',
+          outfitColor: '#2f6b4e',
+          waypoints: [{ x: 410, y: 435 }, { x: 880, y: 435 }],
+          tip: 'Arcane street barriers shift every 9 seconds—watch the bar!',
+        }),
+        new window.LivingPerson({
+          x: 840,
+          y: 540,
+          species: 'human',
+          outfitColor: '#734229',
+          hairColor: '#2d243b',
+          waypoints: [{ x: 840, y: 540 }, { x: 440, y: 540 }],
+          tip: 'Need leaves fast? Trade your Glowcap Shroom at the Botanist Cart!',
+        }),
+      ];
+
+      this.showToast('Level 2: Collect leaves near shops & beat the shifting streets!');
     }
 
     this.renderInventoryHUD(true);
@@ -380,7 +457,15 @@ class GoblinMarketGame {
   }
 
   tryInteract() {
-    // 1. Check nearby merchant stalls first
+    // 1. Check nearby Collectible Leaf bushes first
+    for (const leaf of this.leaves) {
+      if (leaf.isAvailable() && Math.hypot(this.player.x - leaf.x, this.player.y - leaf.y) <= 68) {
+        this.collectLeaf(leaf);
+        return;
+      }
+    }
+
+    // 2. Check nearby Artifact Merchant Stalls
     let bestStall = null;
     let bestDist = Infinity;
     for (const s of this.stalls) {
@@ -395,26 +480,37 @@ class GoblinMarketGame {
       return;
     }
 
-    // 2. Check nearby roaming goblins
-    for (const g of this.roamingGoblins) {
-      if (Math.hypot(this.player.x - g.x, this.player.y - g.y) <= 68) {
-        g.chatTimer = 2.0;
-        if (!g.giftGiven && g.giftItem) {
-          g.giftGiven = true;
-          this.inventory[g.giftItem] = (this.inventory[g.giftItem] || 0) + 1;
-          window.fantasyAudio.playPickup();
-          this.spawnBurst(g.x, g.y - 12, '#6dff9b');
-          this.addFloatingText(g.x, g.y - 26, `+1 ${window.ITEMS[g.giftItem].icon}`, '#7dffb3');
-          this.score += 50;
-          this.renderInventoryHUD(true);
-          this.updateHUDStats();
-        } else {
-          window.fantasyAudio.playTone(440, 0.08, 'sine', 0.08);
-        }
-        this.showToast(`Goblin Patron: "${g.tip}"`);
+    // 3. Check nearby Vegetable / Fruit Street Shops (browse-only!)
+    for (const shop of this.world.streetShops) {
+      if (Math.hypot(this.player.x - shop.x, this.player.y - shop.y) <= shop.interactRadius) {
+        window.fantasyAudio.playTone(392, 0.08, 'sine', 0.09);
+        this.showToast(`${shop.name}: Browse only! Pick leaves nearby & trade at Artifact Stalls.`);
+        this.addFloatingText(shop.x, shop.y - 36, 'Browse Only!', '#ffd984');
         return;
       }
     }
+
+    // 4. Check nearby Living Persons on the street
+    for (const p of this.livingPersons) {
+      if (Math.hypot(this.player.x - p.x, this.player.y - p.y) <= 68) {
+        p.chatTimer = 2.2;
+        window.fantasyAudio.playTone(460, 0.08, 'sine', 0.08);
+        this.showToast(`Market Resident: "${p.tip}"`);
+        return;
+      }
+    }
+  }
+
+  collectLeaf(leaf) {
+    leaf.collect();
+    this.inventory.herbs = (this.inventory.herbs || 0) + 1;
+    this.score += 50;
+    window.fantasyAudio.playPickup();
+    this.spawnBurst(leaf.x, leaf.y - 8, '#62f589');
+    this.addFloatingText(leaf.x, leaf.y - 28, '+1 Moonleaf 🌿 (+50)', '#84ffb0');
+    this.showToast('Collected Moonleaf Herbs near the street shop!');
+    this.renderInventoryHUD(true);
+    this.updateHUDStats();
   }
 
   executeStallTrade(stall) {
@@ -423,11 +519,10 @@ class GoblinMarketGame {
       window.fantasyAudio.playTradeFail();
       const neededName = window.ITEMS[stall.giveItem].name;
       this.showToast(`Need ${stall.giveCount}x ${neededName} for ${stall.name}!`);
-      this.addFloatingText(stall.x, stall.y - 40, 'Missing Item!', '#ff7676');
+      this.addFloatingText(stall.x, stall.y - 42, 'Missing Item!', '#ff7676');
       return;
     }
 
-    // Deduct input, grant output
     this.inventory[stall.giveItem] -= stall.giveCount;
     if (this.inventory[stall.giveItem] <= 0) delete this.inventory[stall.giveItem];
 
@@ -438,21 +533,20 @@ class GoblinMarketGame {
       window.fantasyAudio.playTradeFail();
       this.score = Math.max(0, this.score - 100);
       this.spawnBurst(stall.x, stall.y - 10, '#ff6666');
-      this.addFloatingText(stall.x, stall.y - 45, 'Crooked Trade! -100', '#ff7a7a');
+      this.addFloatingText(stall.x, stall.y - 46, 'Crooked Trade! -100', '#ff7a7a');
       this.showToast(`Tricked! Received ${window.ITEMS[stall.getItem].name}!`);
     } else {
       window.fantasyAudio.playTradeSuccess();
       const pts = stall.isGoal ? 1000 : 250;
       this.score += pts;
       this.spawnBurst(stall.x, stall.y - 10, window.ITEMS[stall.getItem].color);
-      this.addFloatingText(stall.x, stall.y - 45, `+${stall.getCount} ${window.ITEMS[stall.getItem].icon} (+${pts})`, '#8cffb3');
+      this.addFloatingText(stall.x, stall.y - 46, `+${stall.getCount} ${window.ITEMS[stall.getItem].icon} (+${pts})`, '#8cffb3');
       this.showToast(`Traded for ${window.ITEMS[stall.getItem].name}!`);
     }
 
     this.renderInventoryHUD(true);
     this.updateHUDStats();
 
-    // Check Victory Condition
     if (stall.isGoal && (this.inventory.amulet || 0) > 0) {
       const timeBonus = Math.round(this.timeLeft * 10);
       this.score += timeBonus;
@@ -467,8 +561,8 @@ class GoblinMarketGame {
       this.state = 'level_clear';
       this.elModalEmblem.textContent = '🔮';
       this.elModalTitle.textContent = 'LEVEL 1 COMPLETE!';
-      this.elModalSubtitle.textContent = 'You mastered the Goblin Market basics!';
-      this.elModalBody.innerHTML = `<p>You unlocked the <b>Astral Amulet</b> from the Goblin Elder! Prepare for Level 2: shifting arcane walls and a strict 100-second countdown.</p>`;
+      this.elModalSubtitle.textContent = 'You mastered the Goblin Market streets!';
+      this.elModalBody.innerHTML = `<p>You unlocked the <b>Astral Amulet</b> from the Goblin Elder! Next up: Level 2 with shifting arcane walls and a tight countdown.</p>`;
       this.elModalStats.innerHTML = `
         <div class="modal-stat-item"><span>Time Bonus</span><strong>+${timeBonus}</strong></div>
         <div class="modal-stat-item"><span>Total Score</span><strong>${this.score}</strong></div>
@@ -483,7 +577,7 @@ class GoblinMarketGame {
       this.elModalEmblem.textContent = '👑';
       this.elModalTitle.textContent = 'GRAND VICTORY!';
       this.elModalSubtitle.textContent = 'Master of the Shifting Goblin Market';
-      this.elModalBody.innerHTML = `<p>Against shifting arcane barriers and a ticking clock, you claimed the <b>Astral Amulet</b> and conquered Hard Mode!</p>`;
+      this.elModalBody.innerHTML = `<p>You navigated shifting street barriers, gathered herbs by the shops, and claimed the <b>Astral Amulet</b> on Hard Mode!</p>`;
       this.elModalStats.innerHTML = `
         <div class="modal-stat-item"><span>Time Left</span><strong>${Math.ceil(this.timeLeft)}s</strong></div>
         <div class="modal-stat-item"><span>Final Score</span><strong>${this.score}</strong></div>
@@ -501,7 +595,7 @@ class GoblinMarketGame {
     this.elModalEmblem.textContent = '⏳';
     this.elModalTitle.textContent = 'MARKET VANISHED!';
     this.elModalSubtitle.textContent = `Time ran out on Level ${this.level}`;
-    this.elModalBody.innerHTML = `<p>The twilight mist swallowed the Goblin Market before you could claim the <b>Astral Amulet</b>. Refine your route and try again!</p>`;
+    this.elModalBody.innerHTML = `<p>Twilight mist swept over the Goblin Market before you could obtain the <b>Astral Amulet</b>. Try another route!</p>`;
     this.elModalStats.innerHTML = `
       <div class="modal-stat-item"><span>Level Reached</span><strong>${this.level}</strong></div>
       <div class="modal-stat-item"><span>Score</span><strong>${this.score}</strong></div>
@@ -531,21 +625,19 @@ class GoblinMarketGame {
   }
 
   addFloatingText(x, y, text, color) {
-    this.floatingTexts.push({ x, y, text, color, life: 1.3 });
+    this.floatingTexts.push({ x, y, text, color, life: 1.35 });
   }
 
   showToast(msg) {
     this.elToast.textContent = msg;
     this.elToast.classList.remove('hidden');
-    this.toastTimer = 3.2;
+    this.toastTimer = 3.4;
   }
 
   renderInventoryHUD(pulse = false) {
     this.elInventory.innerHTML = '';
     const entries = Object.entries(this.inventory).filter(([, c]) => c > 0);
-    const totalSlots = 5;
-
-    for (let i = 0; i < totalSlots; i++) {
+    for (let i = 0; i < 5; i++) {
       const slot = document.createElement('div');
       slot.className = 'inv-slot';
       if (i < entries.length) {
@@ -582,7 +674,6 @@ class GoblinMarketGame {
       if (this.toastTimer <= 0) this.elToast.classList.add('hidden');
     }
 
-    // Update particles & floating texts even during overlays
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
@@ -599,7 +690,6 @@ class GoblinMarketGame {
 
     if (this.state !== 'playing') return;
 
-    // Timer countdown
     this.timeLeft -= dt;
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
@@ -609,13 +699,12 @@ class GoblinMarketGame {
     }
     this.updateHUDStats();
 
-    // Level 2 Shifting Stage Geometry
     if (this.level === 2) {
       this.shiftTimer -= dt;
       if (this.shiftTimer <= 2.5 && !this.shiftWarned) {
         this.shiftWarned = true;
         window.fantasyAudio.playShiftWarning();
-        this.showToast('Arcane barriers shifting soon!');
+        this.showToast('Arcane street barriers shifting soon!');
       }
       if (this.shiftTimer <= 0) {
         this.shiftTimer = this.shiftInterval;
@@ -626,7 +715,6 @@ class GoblinMarketGame {
       }
     }
 
-    // Player movement
     let vx = 0;
     let vy = 0;
     if (this.keys['w'] || this.keys['arrowup']) vy -= 1;
@@ -654,31 +742,31 @@ class GoblinMarketGame {
       this.player.moving = false;
     }
 
-    // Update stalls & roaming goblins
+    for (const leaf of this.leaves) leaf.update(dt);
     for (const s of this.stalls) {
       const near = Math.hypot(this.player.x - s.x, this.player.y - s.y) <= s.interactRadius;
       s.update(dt, near);
     }
-    for (const g of this.roamingGoblins) {
-      g.update(dt);
-    }
+    for (const p of this.livingPersons) p.update(dt);
   }
 
   collidesAt(x, y) {
     const r = this.player.r;
-    if (x < 35 + r || x > this.canvas.width - 35 - r || y < 135 + r || y > this.canvas.height - 30 - r) {
+    if (x < 32 + r || x > this.canvas.width - 32 - r || y < 145 + r || y > this.canvas.height - 32 - r) {
       return true;
     }
-    // Stall colliders
     for (const s of this.stalls) {
       const c = s.getCollider();
       if (this.circleRectCollide(x, y, r, c.x, c.y, c.w, c.h)) return true;
     }
-    // Static prop colliders
+    for (const shop of this.world.streetShops) {
+      if (this.circleRectCollide(x, y, r, shop.x - shop.w / 2 + 8, shop.y - shop.h / 2 + 16, shop.w - 16, shop.h - 14)) {
+        return true;
+      }
+    }
     for (const p of this.world.staticProps) {
       if (Math.hypot(x - p.x, y - p.y) < r + p.r * 0.72) return true;
     }
-    // Level 2 shifting obstacles
     for (const obs of this.getActiveObstacles()) {
       if (this.circleRectCollide(x, y, r, obs.x, obs.y, obs.w, obs.h)) return true;
     }
@@ -686,9 +774,8 @@ class GoblinMarketGame {
   }
 
   resolvePlayerOverlap() {
-    // If a shifting barrier appears on top of the player, nudge them safely out
     if (!this.collidesAt(this.player.x, this.player.y)) return;
-    for (let dist = 16; dist <= 160; dist += 16) {
+    for (let dist = 16; dist <= 170; dist += 16) {
       const dirs = [
         [0, -1], [0, 1], [-1, 0], [1, 0],
         [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7],
@@ -711,6 +798,7 @@ class GoblinMarketGame {
     return Math.hypot(cx - closestX, cy - closestY) < cr;
   }
 
+  // Anime-style Adventurer matching the reference image (spiky brown hair, green tunic, scroll pack, ledger)
   drawPlayer(ctx) {
     const p = this.player;
     const hop = p.moving ? Math.abs(Math.sin(p.walkPhase)) * 4 : Math.sin(this.globalTime * 3) * 1.2;
@@ -719,53 +807,81 @@ class GoblinMarketGame {
     ctx.translate(p.x, p.y - hop);
 
     // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
-    ctx.ellipse(0, 18 + hop, 15, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 19 + hop, 16, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Adventurer Backpack & Rolled Scrolls
-    ctx.fillStyle = '#734625';
-    ctx.fillRect(-p.facing * 12 - 5, -8, 10, 18);
-    ctx.fillStyle = '#e8d7b5';
-    ctx.fillRect(-p.facing * 13 - 4, -13, 8, 5);
-
-    // Green Tunic Body
-    ctx.fillStyle = '#2d7a58';
-    ctx.beginPath();
-    ctx.moveTo(-11, 16);
-    ctx.lineTo(-9, -4);
-    ctx.lineTo(9, -4);
-    ctx.lineTo(11, 16);
-    ctx.closePath();
+    // Large Adventurer Backpack + Rolled Parchment Scrolls
+    ctx.fillStyle = '#7d4d28';
+    this.world.roundRect(ctx, -p.facing * 13 - 6, -9, 12, 20, 4);
     ctx.fill();
-    ctx.strokeStyle = '#182b22';
+    ctx.strokeStyle = '#26140c';
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Scarf
-    ctx.fillStyle = '#c94c4c';
-    ctx.fillRect(-8, -5, 16, 5);
+    ctx.fillStyle = '#efe0c0';
+    ctx.fillRect(-p.facing * 15 - 5, -15, 10, 6);
+    ctx.strokeRect(-p.facing * 15 - 5, -15, 10, 6);
 
-    // Head
-    ctx.fillStyle = '#f7cbb2';
+    // Boots
+    ctx.fillStyle = '#472c1a';
+    ctx.fillRect(-7, 13, 6, 6);
+    ctx.fillRect(1, 13, 6, 6);
+
+    // Green Tunic + Beige Collar
+    ctx.fillStyle = '#2e7d5a';
     ctx.beginPath();
-    ctx.arc(0, -14, 11, 0, Math.PI * 2);
+    ctx.moveTo(-12, 15);
+    ctx.lineTo(-9, -4);
+    ctx.lineTo(9, -4);
+    ctx.lineTo(12, 15);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#3b2419';
     ctx.stroke();
 
-    // Hair
-    ctx.fillStyle = '#6e4326';
-    ctx.beginPath();
-    ctx.arc(0, -17, 11.5, Math.PI * 0.9, Math.PI * 2.1);
-    ctx.fill();
+    // Red-brown scarf
+    ctx.fillStyle = '#bd4740';
+    ctx.fillRect(-8, -6, 16, 5);
+    ctx.strokeRect(-8, -6, 16, 5);
 
-    // Eyes
-    ctx.fillStyle = '#1f1612';
+    // Open Trade Ledger when idle
+    if (!p.moving) {
+      ctx.fillStyle = '#f5e8cc';
+      ctx.fillRect(p.facing * 6 - 4, 2, 9, 8);
+      ctx.strokeRect(p.facing * 6 - 4, 2, 9, 8);
+    }
+
+    // Anime Face
+    ctx.fillStyle = '#fad0b6';
     ctx.beginPath();
-    ctx.arc(p.facing * 3 - 3, -13, 1.8, 0, Math.PI * 2);
-    ctx.arc(p.facing * 3 + 3, -13, 1.8, 0, Math.PI * 2);
+    ctx.arc(0, -15, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spiky Anime Brown Hair
+    ctx.fillStyle = '#754626';
+    ctx.beginPath();
+    ctx.arc(0, -18, 12.5, Math.PI * 0.88, Math.PI * 2.12);
+    ctx.lineTo(14, -22);
+    ctx.lineTo(7, -26);
+    ctx.lineTo(2, -31);
+    ctx.lineTo(-4, -27);
+    ctx.lineTo(-12, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Expressive Anime Eyes with white gleam
+    ctx.fillStyle = '#1f1512';
+    ctx.beginPath();
+    ctx.arc(p.facing * 2.5 - 3.5, -14, 2.3, 0, Math.PI * 2);
+    ctx.arc(p.facing * 2.5 + 3.5, -14, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(p.facing * 2.5 - 4.2, -14.8, 0.9, 0, Math.PI * 2);
+    ctx.arc(p.facing * 2.5 + 2.8, -14.8, 0.9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -775,16 +891,32 @@ class GoblinMarketGame {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // 1. Moving Fantasy Backdrop & Cobblestones
+    // 1. Anime Streets, Cottages & String Lights
     this.world.drawBackdrop(ctx, this.globalTime, this.level);
 
-    // 2. Gather all 2.5D depth-sorted drawables ("stacked" look)
+    // 2. Depth-sorted ("Stacked") Drawables
     const drawables = [];
 
     for (const prop of this.world.staticProps) {
       drawables.push({
         sortY: prop.y,
         draw: () => this.world.drawProp(ctx, prop, this.globalTime),
+      });
+    }
+
+    for (const shop of this.world.streetShops) {
+      const near = this.state === 'playing' && Math.hypot(this.player.x - shop.x, this.player.y - shop.y) <= shop.interactRadius;
+      drawables.push({
+        sortY: shop.y + shop.h / 2,
+        draw: () => this.world.drawStreetShop(ctx, shop, this.globalTime, near),
+      });
+    }
+
+    for (const leaf of this.leaves) {
+      const near = this.state === 'playing' && Math.hypot(this.player.x - leaf.x, this.player.y - leaf.y) <= 68;
+      drawables.push({
+        sortY: leaf.y + 4,
+        draw: () => leaf.draw(ctx, this.globalTime, near),
       });
     }
 
@@ -804,16 +936,16 @@ class GoblinMarketGame {
       });
     }
 
-    for (const g of this.roamingGoblins) {
-      const near = this.state === 'playing' && Math.hypot(this.player.x - g.x, this.player.y - g.y) <= 68;
+    for (const person of this.livingPersons) {
+      const near = this.state === 'playing' && Math.hypot(this.player.x - person.x, this.player.y - person.y) <= 68;
       drawables.push({
-        sortY: g.y + 14,
-        draw: () => g.draw(ctx, this.globalTime, near),
+        sortY: person.y + 15,
+        draw: () => person.draw(ctx, this.globalTime, near),
       });
     }
 
     drawables.push({
-      sortY: this.player.y + 16,
+      sortY: this.player.y + 17,
       draw: () => this.drawPlayer(ctx),
     });
 
@@ -822,7 +954,8 @@ class GoblinMarketGame {
       item.draw();
     }
 
-    // 3. Foreground fireflies, trade burst particles, and floating text
+    // 3. Foreground Crowd, Magical Fireflies, Bursts & Floating Texts
+    this.world.drawForegroundCrowd(ctx, this.globalTime);
     this.world.drawForegroundParticles(ctx, this.globalTime);
 
     for (const p of this.particles) {
@@ -847,7 +980,7 @@ class GoblinMarketGame {
       ctx.restore();
     }
 
-    // Level 2 Shift Countdown Bar at top-center
+    // Level 2 Shift Countdown Bar
     if (this.level === 2 && this.state === 'playing') {
       ctx.save();
       const barW = 190;
@@ -855,7 +988,7 @@ class GoblinMarketGame {
       const by = 14;
       const ratio = Math.max(0, this.shiftTimer / this.shiftInterval);
 
-      ctx.fillStyle = 'rgba(22, 12, 32, 0.85)';
+      ctx.fillStyle = 'rgba(22, 12, 32, 0.88)';
       this.world.roundRect(ctx, bx, by, barW, 22, 11);
       ctx.fill();
       ctx.strokeStyle = this.shiftWarned ? '#ff6959' : '#b275ff';
